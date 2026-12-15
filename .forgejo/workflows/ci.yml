@@ -1,0 +1,18 @@
+# Forgejo-side CI (ADR-0035: Forgejo is CI origin, GitHub is mirror).
+# Mirrors .github/workflows/ci.yml against the kit-fj port of rust-kit.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: WyattAu/engineering-standards/.forgejo/workflows/rust-kit.yml@kit-fj-v1
+    with:
+      tier: a
+      all-features: true

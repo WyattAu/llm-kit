@@ -1,0 +1,19 @@
+[package]
+name = "llm-kit"
+description = "Typed LLM provider interface: one transport seam, one normalized event shape, usage accounting (ADR-0038). Streaming transport lands with the fetch-kit adapter."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,5 @@
+_commit: b12d3cd
+_src_path: OmniRust-template
+exclude:
+- copier.yml
+project_name: omni-project
