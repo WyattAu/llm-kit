@@ -32,10 +32,15 @@ multiple_crate_versions = "allow"
 # Internal deps carry explicit versions: workspace path + version keeps
 # cargo-deny's wildcard check green and makes crates.io publishing work.
 # The crate surface is deliberately small: one seam, one shape, one
-# error enum. Everything else (tokio, serde) arrives with the
-# fetch-kit adapter in January and enters this table when a crate
-# actually uses it.
+# error enum. Everything else arrives feature-gated (the fetch adapter)
+# and enters this table when a crate actually uses it.
 thiserror = "2"
+async-trait = "0.1"
+fetch-kit = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+tokio = { version = "1", features = ["macros", "rt"] }
 
 # Estate release profile canon (OMNI-CORE "Release profile canon"): the
 # required trio in release, cheap optimization in dev, symbols on benches.

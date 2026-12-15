@@ -1,7 +1,10 @@
 //! The transport seam (REQ-LLM-003, io-lanes lane 3): IO behind one
-//! trait. The fetch-kit adapter (January) and the in-memory
-//! [`FakeTransport`] are structurally indistinguishable to callers, so
-//! consumer tests run offline by construction.
+//! async trait. The fetch-kit adapter (behind the `fetch` feature) and
+//! the in-memory [`FakeTransport`] are structurally indistinguishable
+//! to callers, so consumer tests run offline by construction. The
+//! trait is async from day one (ADR-0038 streaming-first): making it
+//! sync now and async later would break every consumer inside 0.x,
+//! which is exactly what ADR-0041 forbids.
 
 use crate::event::ProviderEvent;
 use alloc::string::String;
@@ -28,17 +31,17 @@ pub struct CompletionRequest {
     pub prompt: String,
 }
 
-/// The transport seam: one method until streaming lands (January MVP
-/// adds the stream variant alongside; this signature never breaks
-/// inside 0.MINOR per ADR-0041).
-pub trait Transport: core::fmt::Debug {
+/// The transport seam: one async method (`#[async_trait]` keeps
+/// `dyn Transport` object-safe for routing, retries, recording).
+#[async_trait::async_trait]
+pub trait Transport: core::fmt::Debug + Send + Sync {
     /// Run one completion and return the normalized event stream.
     ///
     /// # Errors
     /// [`LlmError::Transport`] on transport failure;
     /// [`LlmError::Malformed`] when the provider stream cannot be
     /// mapped to the normalized shape.
-    fn complete(&self, request: &CompletionRequest) -> Result<Vec<ProviderEvent>, LlmError>;
+    async fn complete(&self, request: &CompletionRequest) -> Result<Vec<ProviderEvent>, LlmError>;
 }
 
 /// In-memory transport for offline consumer tests (REQ-LLM-004):
@@ -49,8 +52,9 @@ pub struct FakeTransport {
     pub events: Vec<ProviderEvent>,
 }
 
+#[async_trait::async_trait]
 impl Transport for FakeTransport {
-    fn complete(&self, _request: &CompletionRequest) -> Result<Vec<ProviderEvent>, LlmError> {
+    async fn complete(&self, _request: &CompletionRequest) -> Result<Vec<ProviderEvent>, LlmError> {
         Ok(self.events.clone())
     }
 }
@@ -80,16 +84,11 @@ mod tests {
             model: "test-model".into(),
             prompt: "ping".into(),
         };
-        let Ok(events) = transport.complete(&request) else {
-            panic!("the fake transport never fails");
-        };
+        let events = futures::executor::block_on(transport.complete(&request))
+            .expect("the fake transport never fails");
         let normalized = crate::normalize(&events);
         assert_eq!(normalized.text, "ok");
-        assert_eq!(
-            normalized.usage.map(Usage::total),
-            Some(2),
-            "usage carried through the seam"
-        );
+        assert_eq!(normalized.usage.expect("carried").total(), 2);
     }
 
     /// REQ-LLM-004: the trait is object safe, so adapters compose
@@ -98,6 +97,7 @@ mod tests {
     fn transport_is_object_safe() {
         let transport: &dyn Transport = &FakeTransport::default();
         let request = CompletionRequest::default();
-        assert!(transport.complete(&request).is_ok());
+        let result = futures::executor::block_on(transport.complete(&request));
+        assert!(result.is_ok());
     }
 }

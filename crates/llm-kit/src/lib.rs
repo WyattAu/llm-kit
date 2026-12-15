@@ -13,5 +13,11 @@ extern crate alloc;
 pub mod event;
 pub mod transport;
 
+#[cfg(feature = "fetch")]
+pub mod adapter;
+
 pub use event::{normalize, Normalized, ProviderEvent, ToolCall, Usage};
 pub use transport::{CompletionRequest, FakeTransport, LlmError, Transport};
+
+#[cfg(feature = "fetch")]
+pub use adapter::{map_response, FetchTransport};

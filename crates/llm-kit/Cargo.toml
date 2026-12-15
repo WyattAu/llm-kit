@@ -1,6 +1,6 @@
 [package]
 name = "llm-kit"
-description = "Typed LLM provider interface: one transport seam, one normalized event shape, usage accounting (ADR-0038). Streaming transport lands with the fetch-kit adapter."
+description = "Typed LLM provider interface: one transport seam, one normalized event shape, usage accounting (ADR-0038). Fetch adapter behind the `fetch` feature; SSE streaming lands with fetch-kit's response-stream surface."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,9 +11,20 @@ repository.workspace = true
 [features]
 default = ["std"]
 std = []
+# fetch — the estate HTTP adapter over fetch-kit (async, retries +
+# breaker inherited from the client).
+fetch = ["dep:fetch-kit", "dep:serde", "dep:serde_json"]
 
 [dependencies]
 thiserror.workspace = true
+async-trait.workspace = true
+fetch-kit = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[dev-dependencies]
+futures.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

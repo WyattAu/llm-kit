@@ -13,6 +13,7 @@ tags. Provenance: ADR-0038; consumers per ADR-0040.
 | REQ-LLM-003 | The transport seam is one trait; `FakeTransport` and real adapters are structurally indistinguishable to callers | MUST |
 | REQ-LLM-004 | Usage is carried from provider events, never invented; totals use checked arithmetic | MUST |
 | REQ-LLM-005 | Consumer tests run offline by construction (the fake needs no network) | MUST |
+| REQ-LLM-006 | The fetch adapter maps OpenAI-compatible responses at the seam; malformed output is `Malformed`, transport failures are `Transport`; the mapping is pure and offline-testable | MUST |
 
 ## Template (toolchain) requirements
 
